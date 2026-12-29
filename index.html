@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>小組加扣分機</title>
+<meta name="claude:search" content="班級經營用的小組加扣分機，每一組一台像計算機的計分機，上課時連續輸入加分與扣分再一次記分。後台列出每筆加扣分，可補登、修改、刪除，並自動計算各週總分、名次、小本子點數、每週進步與全班目標，可下載 Excel。黃色底、彩色機身的計分板樣式。Classroom group scoreboard, team points counter, calculator keypad.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Nunito:wght@800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fffdfa,#221c21);--ink:light-dark(#49343b,#f9ecee);--sun:light-dark(#fff1e3,#302730);--soft:light-dark(#fdeef1,#2c232b);--line:light-dark(#ead7d6,#574850);--body:light-dark(#fff,#2b232a);--red:light-dark(#b8304f,#ff9db0);--go:light-dark(#5d434b,#f9ecee);--goink:light-dark(#fff,#3a2930);--mute:light-dark(#735c63,#cdb8be)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(3vw,16px)}
+.in{max-width:1240px;margin:auto}
+#top{background:var(--sun)}
+h1{font-size:clamp(30px,4vw,42px);line-height:1.1;font-weight:900;margin:0}
+h2{font-size:26px;line-height:1.2;font-weight:900;margin:0 0 6px}
+p{margin:0 0 14px;max-width:44em}
+b,.num{font-family:"Barlow Condensed","Noto Sans TC",sans-serif;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit;min-height:44px;border-radius:10px}
+button{cursor:pointer;border:2px solid var(--ink);background:transparent;padding:4px 14px;font-weight:700}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.go{background:var(--go);color:var(--goink)}
+button[aria-pressed=true]{background:var(--go);color:var(--goink)}
+input,select{border:2px solid var(--line);background:var(--body);padding:4px 10px}
+:focus-visible{outline:3px solid #2456e6;outline-offset:2px}
+.head{display:flex;flex-wrap:wrap;gap:14px 40px;align-items:end;justify-content:space-between}
+.goal{flex:1 1 320px;max-width:620px}
+.goal div:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-weight:700}
+.goal b{font-size:34px;line-height:1}
+.track{height:16px;border-radius:8px;border:2px solid var(--ink);background:var(--body);overflow:hidden;margin-top:6px}
+.track i{display:block;height:100%;background:#dd6482;transition:width .3s}
+.bar{display:flex;flex-wrap:wrap;gap:10px 24px;margin:14px 0;align-items:center}
+nav{display:flex;gap:6px}nav a{color:inherit;text-decoration:none;font-weight:700;border:2px solid var(--ink);border-radius:10px;padding:8px 18px;min-height:44px}
+nav a[aria-current=page]{background:var(--go);color:var(--goink)}
+body[data-v=class] .adm,body[data-v=admin] .cls,body[data-m=calc] .qk,body[data-m=quick] .ck{display:none!important}
+body[data-v=class] #top{min-height:100vh}
+body[data-v=class] #top{padding-block:16px}body[data-m=calc] .lcd b{font-size:60px}body[data-m=calc] .lcd small{display:inline-block;margin:0 4px}
+body[data-v=class] #top .in{max-width:1700px}
+.set{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.set>span{font-weight:700;margin-right:4px}
+.set button{min-width:44px;padding:4px 10px}
+#own{width:76px}
+#machines{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;align-items:start}
+.m{--c:#e0371f;background:var(--c);border-radius:22px 22px 28px 28px;padding:12px;display:grid;gap:10px;color:#fff;box-shadow:inset 0 -8px 0 #0003,0 6px 0 #0002}
+.m.act{outline:4px solid var(--ink);outline-offset:2px}
+.ex{min-height:34px;max-height:104px;overflow-y:auto;margin-top:6px;padding:4px 6px 0;border-top:2px dashed #17200c55;font:700 24px/1.2 "Barlow Condensed",sans-serif;text-align:right;word-spacing:2px}
+.ex:empty::before{content:"0";opacity:.35}
+.pad{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.pad button{grid-column:span 2;min-height:clamp(44px,6vh,64px);border:0;border-radius:12px;font:700 26px/1 "Barlow Condensed","Noto Sans TC",sans-serif;padding:0;background:#fff;color:#17200c;box-shadow:0 4px 0 #0004;touch-action:manipulation}
+.pad button:active{transform:translateY(3px);box-shadow:0 1px 0 #0004}
+.pad [data-k=C],.pad [data-k=B]{background:#e6e0cc;font-size:20px}
+.pad [data-k="+"],.pad [data-k="-"]{grid-column:span 3;font-size:34px}
+.pad [data-k="-"]{background:#1d1a10;color:#fff}
+.pad [data-k="="]{grid-column:span 6;background:#ffcf2e;font-family:"Noto Sans TC",sans-serif;font-size:20px;font-weight:900}
+.m header{display:flex;align-items:center;gap:6px}
+.m header input{flex:1;background:transparent;border-color:transparent;color:#fff;font-weight:900;font-size:20px;padding:0 4px}
+.m header input:hover,.m header input:focus{border-color:#fff}
+.m header span{font-weight:700;font-size:14px;white-space:nowrap}
+.lcd{background:#dfe8c6;color:#17200c;border-radius:12px;box-shadow:inset 0 4px 0 #0002;text-align:center;padding:8px 6px}
+.lcd b{display:block;font-size:clamp(64px,7vw,88px);line-height:.95;font-weight:700}
+.lcd small{display:block;font-size:14px;font-weight:500}
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.keys button{min-height:72px;border:0;border-radius:16px;font:700 34px/1 "Barlow Condensed",sans-serif;padding:0;background:#fff;color:#17200c;box-shadow:0 5px 0 #0004}
+.keys button+button{background:#1d1a10;color:#fff}
+.keys button:active{transform:translateY(4px);box-shadow:0 1px 0 #0004}
+.m footer{text-align:center;font-size:14px;font-weight:700;padding-bottom:6px}
+#add{border:3px dashed var(--ink);border-radius:22px;min-height:120px;font-size:18px;line-height:1.35}
+#msg{font-weight:700;margin:0 0 14px}
+#msg button{margin-left:8px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{font-size:14px;color:var(--mute);font-weight:700}
+td{font-variant-numeric:tabular-nums}
+.name{text-align:left;font-weight:700;position:sticky;left:0;background:var(--bg)}
+td.big{font-size:20px;font-weight:900}
+.neg{color:var(--red)}
+.step{display:inline-flex;align-items:center;gap:6px}.step button{min-width:44px;padding:0}
+form{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;margin:0 0 22px}
+form label,.flt label{display:grid;font-size:14px;font-weight:700;gap:2px}
+form label.w{flex:1 1 180px}
+.flt{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;margin-bottom:10px}
+#log td{text-align:left;padding-block:4px}#log th{text-align:left}
+#log .n{width:84px;text-align:right;font-weight:700}#log .y{width:min(260px,48vw)}
+#log .plus{color:light-dark(#0b6b3a,#7fd6a2)}#log .neg{color:var(--red)}
+#daily input{width:62px;padding:2px 6px;text-align:right}
+#daily .f{border-left:2px solid var(--line)}
+#daily th{text-align:center}#daily th.name{text-align:left}
+.alt{background:var(--soft)}
+#weeks{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:28px}
+h3{margin:0 0 8px;font-size:18px}
+.pr{display:grid;grid-template-columns:5em 1fr 3em;gap:8px;align-items:center;margin-bottom:6px}
+.pr span:last-child{text-align:right;font-weight:700}
+.pr i{display:block;height:18px;border-radius:4px;background:var(--line)}
+.pr.top i{background:#dd6482}
+#cfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:28px}
+#cfg ul{list-style:none;margin:0;padding:0}#cfg li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0}
+dialog{border:3px solid var(--ink);border-radius:18px;background:var(--body);color:var(--ink);max-width:min(440px,90vw);padding:22px}
+dialog::backdrop{background:#0008}
+dialog div{display:flex;gap:10px;justify-content:flex-end}
+@media(max-width:600px){table{font-size:14px}.m{padding:10px}.m header input{font-size:18px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* 計算機造型：馬卡龍外殼、奶油白螢幕框與按鍵 */
+.m{--ink2:#49343b;--deep:color-mix(in srgb,var(--c),#49283a 66%);color:var(--ink2);padding:9px 14px 13px;gap:9px;border-radius:28px 28px 36px 36px;
+ background:linear-gradient(170deg,color-mix(in srgb,var(--c),#fff 38%),var(--c) 45%,color-mix(in srgb,var(--c),#c0607a 9%));
+ box-shadow:inset 0 2px 0 #ffffffb3,inset 0 0 0 1px #ffffff66,inset 0 -7px 0 color-mix(in srgb,var(--c),#7a4256 24%),0 12px 20px -10px #7a42564d}
+.m.act{outline:4px solid var(--deep);outline-offset:3px}
+.m header input{min-height:36px;color:var(--ink2)}
+.m header span{background:#ffffff99;border-radius:99px;padding:2px 10px}
+.bez{background:linear-gradient(#fffefb,#fff6ec);border-radius:18px;padding:7px 9px 9px;box-shadow:0 2px 0 #ffffff80,inset 0 0 0 1px #7a42561f}
+.sun{display:block;width:76px;height:9px;margin:0 2px 6px auto;border-radius:4px;background:repeating-linear-gradient(90deg,var(--c) 0 17px,#fff 17px 19px)}
+.lcd{background:color-mix(in srgb,var(--c),#fff 80%);color:var(--ink2);border-radius:11px;padding:6px 8px;box-shadow:inset 0 2px 5px #7a425633}
+body[data-m=calc] .lcd b{font-size:56px}
+.ex{border-top:1px solid #7a425640;margin-top:4px}
+.pad{gap:7px}
+.pad button,.keys button{background:linear-gradient(#fff,#fffaf3);color:var(--ink2);border-radius:15px;box-shadow:0 3px 0 color-mix(in srgb,var(--c),#7a4256 38%),0 5px 7px #7a425626;transition:transform .06s;touch-action:manipulation}
+.pad button{min-height:clamp(44px,5.8vh,62px);font-weight:600}
+.pad [data-k=C],.pad [data-k=B]{background:color-mix(in srgb,var(--c),#fff 58%);font-size:18px;font-weight:700}
+.pad [data-k="+"]{background:color-mix(in srgb,var(--c),#fff 58%);color:var(--deep)}
+.pad [data-k="-"],.keys button+button{background:var(--deep);color:#fff}
+.pad [data-k="="]{background:#cc4d6e;color:#fff;font-size:19px}
+.pad [data-k="="]:disabled{opacity:1;background:#ffffff59;color:color-mix(in srgb,var(--ink2),var(--c) 22%);box-shadow:inset 0 0 0 1px #ffffff80}
+.pad button:active,.keys button:active{transform:translateY(3px);box-shadow:inset 0 2px 4px #7a425640}
+.m :focus-visible{outline-color:#2456e6}
+.m footer{padding-bottom:4px}
+#add{border-width:2px;border-radius:28px}
+#top button,#machines,nav{user-select:none;-webkit-user-select:none}
+/* 教室大屏 */
+@media(min-width:1600px) and (min-height:850px){
+body[data-v=class] #top .in{max-width:min(94vw,2600px)}
+body[data-v=class] .bar button,body[data-v=class] nav a{min-height:56px;font-size:20px;padding:10px 20px}
+body[data-v=class] .set>span,body[data-v=class] .goal{font-size:20px}
+body[data-v=class] #machines{grid-template-columns:repeat(auto-fit,minmax(315px,1fr));gap:22px}
+.m{padding:14px 20px 20px;gap:14px;border-radius:36px 36px 46px 46px}
+.m header input{font-size:30px;min-height:48px}.m header span{font-size:19px}
+.lcd small{font-size:19px}body[data-m] .lcd b{font-size:clamp(84px,9.5vh,150px)}
+.ex{font-size:34px;min-height:46px;max-height:130px}
+.pad{gap:10px}.pad button{min-height:min(7vh,130px);font-size:clamp(36px,4vh,60px)}
+.pad [data-k=C],.pad [data-k=B]{font-size:25px}.pad [data-k="="]{font-size:28px}.pad [data-k="+"],.pad [data-k="-"]{font-size:48px}
+.keys button{min-height:120px;font-size:54px}.m footer{font-size:19px}}
+/* 圓弧鍵帽：圓形數字鍵、膠囊長鍵 */
+.m{--k:clamp(44px,6vh,62px);--side:color-mix(in srgb,var(--c),#7a4256 34%)}
+.pad{gap:7px 4px;justify-items:center}
+.pad button,.keys button{font-family:Nunito,"Arial Rounded MT Bold","Noto Sans TC",sans-serif;font-weight:800;
+ background:radial-gradient(circle at 50% 62%,#fff 0 38%,#fff6ec 72%,#f7e8dc);
+ box-shadow:inset 0 2px 2px #fff,inset 0 -2px 3px #7a42561f,0 4px 0 var(--side),0 7px 8px #7a425633}
+.pad button{width:var(--k);height:var(--k);min-height:0;border-radius:50%;font-size:calc(var(--k)*.48)}
+.pad [data-k=C],.pad [data-k=B],.pad [data-k="+"]{background:radial-gradient(circle at 50% 62%,color-mix(in srgb,var(--c),#fff 72%) 0 38%,color-mix(in srgb,var(--c),#fff 50%) 85%)}
+.pad [data-k=C]{font-size:calc(var(--k)*.33)}.pad [data-k=B]{font-size:calc(var(--k)*.38)}
+.pad [data-k="+"],.pad [data-k="-"],.pad [data-k="="]{width:100%;border-radius:99px}
+.pad [data-k="+"],.pad [data-k="-"]{width:94%;font-size:calc(var(--k)*.64)}
+.pad [data-k="="]{font-size:calc(var(--k)*.42)}
+.pad [data-k="-"],.keys button+button{background:linear-gradient(color-mix(in srgb,var(--deep),#fff 14%),var(--deep));box-shadow:inset 0 2px 2px #ffffff4d,0 4px 0 color-mix(in srgb,var(--deep),#000 28%),0 7px 8px #7a425633}
+.pad [data-k="="]:not(:disabled){background:linear-gradient(#d65a7b,#c74768);box-shadow:inset 0 2px 2px #ffffff59,0 4px 0 #97304c,0 7px 8px #7a425633}
+.keys{justify-items:center}.keys button{width:100%;max-width:150px;min-height:0;aspect-ratio:1;border-radius:50%;font-size:32px}
+.pad button:not(:disabled):active,.keys button:active{transform:translateY(4px);box-shadow:inset 0 3px 5px #7a425640,0 0 0 var(--side)}
+#top button:not(.m button),nav a{border-radius:99px}#add{border-radius:32px!important}
+@media(max-width:600px){.m{--k:60px}.keys{max-width:280px;margin:auto;width:100%}}
+@media(min-width:1600px) and (min-height:850px){.m{--k:min(7vh,130px)}.pad{gap:10px 6px}.keys button{max-width:220px;font-size:52px}}
+/* 四欄緊密排列 */
+.pad{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px 6px;width:100%;max-width:340px;margin:auto;container-type:inline-size}
+.pad button,.pad [data-k="+"],.pad [data-k="-"]{grid-column:auto;width:100%;height:auto;aspect-ratio:1;border-radius:50%;font-size:11.5cqw}
+.pad [data-k=C]{font-size:7.6cqw}.pad [data-k=B]{font-size:9cqw}.pad [data-k="+"],.pad [data-k="-"]{font-size:15cqw}
+.pad [data-k="="]{grid-column:span 2;aspect-ratio:auto;height:100%;font-size:8.6cqw;white-space:nowrap}
+body[data-m=calc] .lcd b{font-size:clamp(64px,11vh,84px)}
+.keys{gap:10px;max-width:300px;width:100%;margin:auto}
+@media(min-width:1600px) and (min-height:850px){.pad{max-width:460px;gap:13px 9px}.keys{max-width:440px}body[data-m=calc] .lcd b{font-size:clamp(110px,15vh,220px)}}
+.lcd{container-type:inline-size}
+body[data-m] .lcd b{font-size:min(38cqw,20vh)!important}
+body[data-m] .lcd small{display:block;margin:0;line-height:1.4}
+</style>
+</head>
+<body data-v="class" data-m="calc">
+<script>
+// 離線版：分數存在這台裝置的瀏覽器裡，關掉再開也會保留
+{const K='kf-offline-data';let m;
+const saved=localStorage.getItem(K);
+if(saved)m=new Map(JSON.parse(saved));
+else{m=new Map([['config/main',{goal:150,week:1,round:1,rounds:1}]]);
+for(let i=1;i<6;i++)m.set('groups/g'+i,{name:'第'+i+'組',order:i,off:false,bonus:{}})}
+const L=[],fire=()=>L.forEach(([c,f])=>f({docs:[...m].filter(([k])=>k.startsWith(c+'/')).map(([k,v])=>({id:k.slice(c.length+1),data:()=>v})),metadata:{fromCache:false}}));
+addEventListener('storage',e=>{if(e.key===K&&e.newValue){m=new Map(JSON.parse(e.newValue));fire()}});
+const db={doc:p=>({set:async d=>{const n=new Map(m);n.set(p,JSON.parse(JSON.stringify(d)));localStorage.setItem(K,JSON.stringify([...n]));m=n;fire()}}),collection:c=>({limit:()=>({onSnapshot:f=>{L.push([c,f]);setTimeout(fire,0)}})})};
+const downloads={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}};
+window.claude={use:async n=>n==='db'?db:n==='downloads'?downloads:null}}
+</script>
+<section class="band" id="top"><div class="in">
+  <div class="head">
+    <h1>小組加扣分機</h1>
+    <nav aria-label="頁面"><a href="#class">上課</a><a href="#admin">後台</a></nav>
+    <div class="goal"><div><span>全班總分 <b id="sum">–</b> ／ <span id="goalT">–</span></span><span id="gap"></span></div><div class="track"><i id="fill" style="width:0"></i></div></div>
+  </div>
+  <div class="bar">
+    <div class="set" id="wk"><span>現在是</span><span id="wkb" class="set"></span></div>
+    <div class="set cls" id="md"><span>面板</span><button data-m="calc">計算機</button><button data-m="quick">快按</button></div>
+    <div class="set cls qk" id="st"><span>每按一次</span></div>
+    <div class="set cls qk"><button id="allP">全部組 +1</button><button id="allM">全部組 −1</button></div>
+    <div class="set"><button class="cls ck go" id="allC" disabled>全部記分</button><button id="undo" disabled>復原</button><button class="cls" id="zero">歸零</button><button class="cls" id="full">全螢幕</button><button id="inst" hidden>安裝到桌面</button></div>
+  </div>
+  <p id="msg" role="status">正在讀取分數…</p>
+  <div id="machines" class="cls"><button id="add" disabled>＋<br>新增加扣分機</button></div>
+  <p class="cls ck" style="margin:16px 0 0">例如按 5 − 3 + 2，再按「記分」，就會記成加 5、扣 3、加 2 三筆。點一下機器後也能用鍵盤輸入，按 Enter 記分。</p>
+</div></section>
+
+<section class="band adm"><div class="in"><h2>加扣分明細</h2><p>加扣分機記的每一筆都在這裡。可以直接改分數、寫原因或刪除，總分會跟著變。</p>
+  <form id="fm">
+    <label>日期（不填是今天）<input type="date" id="fd"></label>
+    <label>週次<select id="fw"></select></label>
+    <label>組別<select id="fg"></select></label>
+    <label>分數<input type="number" id="fn" min="1" max="999" inputmode="numeric" style="width:90px"></label>
+    <label class="w">原因（可不填）<input id="fy" maxlength="60"></label>
+    <div class="set"><button id="fp" class="go">＋ 加分</button><button id="fx" type="button">− 扣分</button></div>
+  </form>
+  <div class="flt">
+    <label>看哪一組<select id="lg"></select></label>
+    <label>看哪一天<select id="ld"></select></label>
+    <label>加或扣<select id="lk"><option value="">加分和扣分</option><option value="p">只看加分</option><option value="m">只看扣分</option></select></label>
+  </div>
+  <p id="ls" style="font-weight:700"></p>
+  <div class="scroll" id="log"></div><button id="more" hidden style="margin-top:12px">顯示更多</button></div></section>
+<section class="band alt adm"><div class="in"><h2 id="tt">總計</h2><p>名次依總分排列，同分時扣分較少的組在前。進步獎每次 +3。</p><div class="scroll" id="total"></div></div></section>
+<section class="band adm"><div class="in"><h2>每週進步</h2><p>本週分數減上週分數，進步最多的組可以得進步獎。</p><div id="weeks"></div></div></section>
+<section class="band alt adm"><div class="in"><h2>每日記分</h2><p>每天每組的加分和扣分合計。也可以直接改格子裡的合計，扣分填正數。</p><div class="scroll" id="daily"></div></div></section>
+<section class="band adm"><div class="in"><h2>設定與下載</h2><div id="cfg">
+  <div><h3><label for="goal">全班目標</label></h3><input id="goal" type="number" min="1" inputmode="numeric" style="width:120px"><p style="margin-top:8px">達成時全班每人 +2 點。</p>
+    <h3><label for="nw">一輪幾週</label></h3><input id="nw" type="number" min="1" max="8" inputmode="numeric" style="width:120px"><p style="margin-top:8px">改了之後，加扣分機、總計、進步和 Excel 都會一起改。</p></div>
+  <div><h3>組別</h3><ul id="gl"></ul></div>
+  <div><h3>輪次</h3><div class="set"><label for="round">查看</label><select id="round"></select><button id="newR">全部歸零</button></div><p style="margin-top:8px">分數會一直保留，只有按歸零才從 0 開始。歸零前的分數也會留著，在這裡切換輪次就能看。</p>
+    <h3>Excel</h3><button class="go" id="xl">下載總計表</button><p id="xlm" style="margin-top:8px">含總計、每日記分和加扣分明細，公式會自動計算。</p></div>
+</div></div></section>
+<dialog id="dlg"><p id="dq"></p><div><button id="dn">取消</button><button id="dy" class="go">確定</button></div></dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" async></script>
+<script>
+{
+const $=i=>document.getElementById(i), esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const COL=['#f7b7c5','#a6d3f0','#a9dfc8','#fccb98','#ccbdef','#f5e08f','#f9b29c','#c8dd9a'];
+const remote=new Map(), pend=new Map(), undo=[], loaded={}, dirty=new Set();
+let db=null, dl=null, locked=true, step=1, act=null, down=false, shown=60;
+const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}};
+const rid=()=>Math.random().toString(36).slice(2,9);
+let dev=ls('kf-dev');if(!dev){dev=rid();ls('kf-dev',dev)}
+let draft={};try{draft=JSON.parse(ls('kf-draft'))||{}}catch{}
+const CN=['','一','二','三','四','五','六','七','八'], md=d=>d?d.slice(5).replace('-','/'):'原表合計';
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const get=p=>pend.has(p)?pend.get(p).data:remote.get(p);
+const int=v=>{const n=Math.round(Number(v));return Number.isFinite(n)?n:0};
+const sg=n=>n>0?'+'+n:n<0?'−'+-n:'0';
+const cls=n=>n<0?' class="neg"':'';
+
+// ---------- 規則：與原本的總計表相同 ----------
+const cfg=()=>{const c={goal:150,week:1,round:1,rounds:1,weeks:3,...get('config/main')};c.week=Math.min(c.week,c.weeks);return c};
+const all=pre=>{const o=new Map();for(const p of new Set([...remote.keys(),...pend.keys()]))if(p.startsWith(pre)){const d=get(p);if(d)o.set(p.slice(pre.length),d)}return o};
+const groups=off=>[...all('groups/')].map(([id,g])=>({id,...g})).filter(g=>!!g.off===!!off).sort((a,b)=>a.order-b.order);
+const points=(rank,n)=>rank===1?5:rank===n?-3:rank===n-1&&n>2?-2:0;
+function entries(round){const o=[];for(const[id,d]of all('log/'))if(d.round===round)for(const x of d.items||[])o.push({...x,date:d.date,path:'log/'+id});return o}
+function calc(){
+  const c=cfg(), gs=groups(), started=new Set(), logs=entries(c.round), cell={}, lines=new Map();
+  const rows=gs.map(g=>({id:g.id,name:g.name,w:Array(c.weeks).fill(0),plus:0,minus:0,bonus:int(g.bonus?.['r'+c.round]),today:[0,0]}));
+  const by=Object.fromEntries(rows.map(r=>[r.id,r])), t=today();
+  const hit=(w,date,g,p,m)=>{const r=by[g];if(!r||w>c.weeks)return;
+    const k=w+'|'+date,x=cell[k+'|'+g]??={plus:0,minus:0};x.plus+=p;x.minus+=m;lines.set(k,[w,date]);
+    if(p||m)started.add(w);r.w[w-1]+=p-m;r.plus+=p;r.minus+=m;if(date===t){r.today[0]+=p;r.today[1]+=m}};
+  const days=[...all('days/').values()].filter(d=>d.round===c.round);
+  for(const d of days)hit(d.week,d.date,d.group,int(d.plus),int(d.minus));
+  for(const x of logs)hit(x.w,x.date,x.g,Math.max(0,x.n),Math.max(0,-x.n));
+  for(const r of rows)r.total=r.w.reduce((a,b)=>a+b,0)+3*r.bonus;
+  for(const r of rows){r.rank=1+rows.filter(o=>o.total>r.total||o.total===r.total&&o.minus<r.minus).length;r.pts=points(r.rank,rows.length)}
+  return{c,rows,by,days,logs,cell,started,lines:[...lines.values()].sort((a,b)=>a[0]-b[0]||(a[1]<b[1]?-1:1)),sum:rows.reduce((a,r)=>a+r.total,0)};
+}
+
+// ---------- 儲存 ----------
+function say(t,retry){$('msg').textContent=t;$('msg').hidden=!t;if(retry){const b=document.createElement('button');b.textContent='再試一次';b.onclick=()=>{say('');for(const p of pend.keys())pump(p)};$('msg').append(b)}}
+function save(path,data){const e=pend.get(path)||{busy:false};e.data=data;e.rev=(e.rev||0)+1;pend.set(path,e);pump(path)}
+async function pump(path){
+  const e=pend.get(path);if(!e||e.busy)return;e.busy=true;let tries=0;
+  while(true){const rev=e.rev,data=e.data;
+    try{await db.doc(path).set(data);remote.set(path,data);tries=0;if(e.rev===rev){pend.delete(path);break}}
+    catch(err){
+      if(err?.code==='invalid_argument'){pend.delete(path);locked=true;say('這個帳號只能看分數，不能加扣分。');render();break}
+      if(tries++<1){await new Promise(r=>setTimeout(r,600+Math.random()*600));continue}
+      e.busy=false;say('有分數還沒存到，請先不要關掉頁面。',true);break}
+  }
+}
+function put(el,html){ // 正在輸入或按著按鈕時先不重畫
+  if(el._h===html){dirty.delete(el);return}
+  const a=document.activeElement;
+  if(down||el.contains(a)&&a.tagName==='INPUT'){el._w=html;dirty.add(el);return}
+  const id=el.contains(a)&&a.id;dirty.delete(el);el._h=html;el.innerHTML=html;if(id)$(id)?.focus()}
+const flush=()=>{for(const e of[...dirty])put(e,e._w)};
+addEventListener('pointerdown',()=>{down=true},true);
+for(const x of['pointerup','pointercancel'])addEventListener(x,()=>setTimeout(()=>{down=false;flush()},80),true);
+addEventListener('focusout',()=>setTimeout(flush,0));
+
+// 每台裝置每天一份明細，兩台裝置同時記分不會互相蓋掉
+function record(list,o={}){
+  list=list.filter(x=>x.n);if(locked||!list.length)return false;
+  const c=cfg(),date=o.date||today(),path=`log/r${c.round}_${date}_${dev}`,t=Date.now(),old=get(path);
+  const items=list.map(x=>({i:rid(),g:x.g,n:x.n,w:o.week||c.week,t,y:o.why||''})),ids=new Set(items.map(x=>x.i));
+  save(path,{round:c.round,date,items:[...(old?.items||[]),...items]});
+  const gs=new Set(list.map(x=>x.g)),net=list.reduce((a,x)=>a+x.n,0);
+  const who=gs.size>1?gs.size+' 組記分':get('groups/'+list[0].g).name+' '+sg(net);
+  back(who,()=>{const d=get(path);save(path,{...d,items:d.items.filter(x=>!ids.has(x.i))})});
+  render();return true}
+function back(label,run){undo.push({label,run});if(undo.length>100)undo.shift()}
+const bump=(ids,n)=>record(ids.map(g=>({g,n})));
+
+// 計算機輸入
+const terms=s=>(s?.match(/[+-]\d+/g)||[]).map(Number).filter(Boolean);
+function key(id,k){
+  let s=draft[id]||'';act=id;
+  if(k==='='){const t=terms(s);if(t.length&&record(t.map(n=>({g:id,n}))))s=''}
+  else if(k==='C')s='';else if(k==='B')s=s.slice(0,-1);
+  else if(k==='+'||k==='-')s=/[+-]$/.test(s)?s.slice(0,-1)+k:s+k;
+  else{if(!s)s='+';const m=s.match(/\d*$/)[0];if(m==='0')s=s.slice(0,-1);if(m.length<3)s+=k}
+  draft[id]=s;keep();render()}
+const keep=()=>ls('kf-draft',JSON.stringify(draft));
+
+// ---------- 畫面 ----------
+const nodes=new Map();
+function machine(id){
+  const n=document.createElement('article');n.className='m';
+  n.innerHTML=`<header><input id="nm-${id}" maxlength="12" aria-label="組別名稱"><span data-f="rank"></span></header><div class="bez"><i class="sun" aria-hidden="true"></i><div class="lcd"><b data-f="total"></b><small data-f="week"></small><small data-f="today"></small><div class="ex ck" data-f="ex"></div></div></div><div class="pad ck">${[[7,8,9],[4,5,6],[1,2,3]].map((r,i)=>r.map(k=>`<button data-k="${k}">${k}</button>`).join('')+['<button data-k="B" aria-label="刪一個字">⌫</button>','<button data-k="-" aria-label="扣分">−</button>','<button data-k="+" aria-label="加分">+</button>'][i]).join('')}<button data-k="C" aria-label="全部清除">清除</button><button data-k="0">0</button><button data-k="=" data-f="eq"></button></div><div class="keys qk"><button data-f="p"></button><button data-f="m"></button></div><footer data-f="pts"></footer>`;
+  n.f={};n.querySelectorAll('[data-f]').forEach(e=>n.f[e.dataset.f]=e);n.name=n.querySelector('input');
+  n.f.p.onclick=()=>bump([id],step);n.f.m.onclick=()=>bump([id],-step);
+  n.onclick=()=>{if(act!==id){act=id;render()}};
+  n.querySelector('.pad').onclick=e=>{const k=e.target.dataset.k;if(k)key(id,k)};
+  n.name.onchange=()=>rename(id,n.name.value);
+  return n}
+function rename(id,v){const g=get('groups/'+id);v=v.trim();if(v&&v!==g.name&&!locked)save('groups/'+id,{...g,name:v});render()}
+const txt=(e,t)=>{if(e.textContent!==String(t))e.textContent=t};
+
+function render(){
+  const R=calc(),{c,rows}=R;
+  txt($('sum'),R.sum);txt($('goalT'),c.goal);txt($('gap'),R.sum>=c.goal?'達成！全班每人 +2 點':'還差 '+(c.goal-R.sum)+' 分');
+  $('fill').style.width=Math.max(0,Math.min(100,R.sum/c.goal*100))+'%';
+  put($('wkb'),Array.from({length:c.weeks},(_,i)=>`<button data-w="${i+1}">第${i+1}週</button>`).join(''));
+  $('md').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===document.body.dataset.m));
+  const full=rows.filter(r=>terms(draft[r.id]).length).length;$('allC').disabled=locked||!full;txt($('allC'),full?`全部記分（${full} 組）`:'全部記分');
+  $('wk').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.w===c.week);b.disabled=locked});
+  $('st').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===step));
+  txt($('allP'),'全部組 +'+step);txt($('allM'),'全部組 −'+step);
+  for(const i of['allP','allM','add','fp','fx','newR','zero','goal','nw','round'])$(i).disabled=locked;
+  $('undo').disabled=locked||!undo.length;txt($('undo'),undo.length?'復原「'+undo[undo.length-1].label+'」':'復原');
+  // 機器
+  const ids=new Set(rows.map(r=>r.id));
+  for(const[id,n]of nodes)if(!ids.has(id)){n.remove();nodes.delete(id)}
+  rows.forEach((r,i)=>{let n=nodes.get(r.id);if(!n){n=machine(r.id);nodes.set(r.id,n);$('machines').insertBefore(n,$('add'))}
+    n.style.setProperty('--c',COL[i%COL.length]);
+    if(document.activeElement!==n.name)n.name.value=r.name;n.name.disabled=locked;
+    txt(n.f.rank,'第 '+r.rank+' 名');txt(n.f.total,r.total<0?'−'+-r.total:r.total);
+    txt(n.f.week,`第 ${c.week} 週 ${sg(r.w[c.week-1])}`);txt(n.f.today,`共加 ${r.plus} 扣 ${r.minus}`);
+    txt(n.f.p,'+'+step);txt(n.f.m,'−'+step);n.f.p.ariaLabel=r.name+' 加 '+step+' 分';n.f.m.ariaLabel=r.name+' 扣 '+step+' 分';
+    n.classList.toggle('act',act===r.id&&document.body.dataset.m==='calc');
+    const dr=draft[r.id]||'',ts=terms(dr),shownEx=dr.replace(/-/g,'−').replace(/(\d)(?=[+−])/g,'$1 ');
+    if(n.f.ex.textContent!==shownEx){n.f.ex.textContent=shownEx;n.f.ex.scrollTop=1e4}
+    txt(n.f.eq,ts.length?'記分 '+sg(ts.reduce((a,b)=>a+b,0)):'記分');n.f.eq.disabled=locked||!ts.length;
+    n.f.p.disabled=n.f.m.disabled=locked;txt(n.f.pts,'小本子每人 '+sg(r.pts)+' 點')});
+  const dis=locked?' disabled':'';
+  drawLog(R);
+  txt($('tt'),CN[c.weeks]+'週總計');
+  put($('total'),`<table><thead><tr><th class="name">組別</th><th>${CN[c.weeks]}週總分</th><th>名次</th><th>小本子點數（每人）</th>${rows[0]?rows[0].w.map((_,i)=>`<th>第${i+1}週</th>`).join(''):''}<th>進步獎（次）</th><th>加分合計</th><th>扣分合計</th></tr></thead><tbody>`+rows.map(r=>`<tr><td class="name">${esc(r.name)}</td><td class="big">${r.total}</td><td>${r.rank}</td><td>${sg(r.pts)}</td>${r.w.map(v=>`<td${cls(v)}>${v}</td>`).join('')}<td><span class="step"><button id="bm-${r.id}" data-b="${r.id}" data-n="-1" aria-label="${esc(r.name)} 進步獎減一次"${r.bonus&&!locked?'':' disabled'}>−</button>${r.bonus}<button id="bp-${r.id}" data-b="${r.id}" data-n="1" aria-label="${esc(r.name)} 進步獎加一次"${dis}>+</button></span></td><td>${r.plus}</td><td>${r.minus}</td></tr>`).join('')+'</tbody></table>');
+  // 進步
+  put($('weeks'),Array.from({length:c.weeks-1},(_,i)=>i+2).map(w=>{
+    if(!R.started.has(w)||!rows.length)return`<div><h3>第 ${w} 週進步</h3><p>第 ${w} 週有分數後會出現在這裡。</p></div>`;
+    const v=rows.map(r=>r.w[w-1]-r.w[w-2]),mx=Math.max(...v),sc=Math.max(1,...v.map(Math.abs));
+    return`<div><h3>第 ${w} 週進步</h3>`+rows.map((r,i)=>`<div class="pr${v[i]===mx&&mx>0?' top':''}"><span>${esc(r.name)}</span><i style="width:${Math.max(0,v[i])/sc*100}%"></i><span${cls(v[i])}>${sg(v[i])}</span></div>`).join('')+(mx>0?`<p style="margin-top:10px">進步最多：${rows.filter((r,i)=>v[i]===mx).map(r=>esc(r.name)).join('、')}</p>`:'')+'</div>'}).join(''));
+  // 每日
+  const ks=(w,d,g)=>w+'|'+d+'|'+g, cell=R.cell, ls=R.lines;
+  put($('daily'),ls.length?`<table><thead><tr><th class="name">週次・日期</th>${rows.map(r=>`<th class="f">${esc(r.name)} 加</th><th>扣</th>`).join('')}</tr></thead><tbody>`+ls.map(([w,d])=>`<tr><td class="name">第${w}週 ${md(d)}</td>${rows.map(r=>{const x=cell[ks(w,d,r.id)]||{};return['plus','minus'].map((k,i)=>`<td${i?'':' class="f"'}><input type="number" min="0" inputmode="numeric" id="c-${w}-${d}-${r.id}-${k}" data-w="${w}" data-d="${d}" data-g="${r.id}" data-k="${k}" aria-label="第${w}週 ${d} ${esc(r.name)} ${i?'扣分':'加分'}" value="${int(x[k])||''}"${dis}></td>`).join('')}).join('')}</tr>`).join('')+'</tbody></table>':'<p>還沒有記分。用加扣分機記分後，今天這一列就會出現。</p>');
+  if(document.activeElement!==$('nw'))$('nw').value=c.weeks;
+  if(document.activeElement!==$('goal'))$('goal').value=c.goal;
+  put($('gl'),rows.map(r=>`<li><span>${esc(r.name)}</span><button id="off-${r.id}" data-off="${r.id}"${dis}>停用</button></li>`).join('')+groups(true).map(g=>`<li><span>${esc(g.name)}（已停用）</span><button id="on-${g.id}" data-on="${g.id}"${dis}>恢復</button></li>`).join(''));
+  put($('round'),Array.from({length:c.rounds},(_,i)=>`<option value="${i+1}">第 ${i+1} 輪</option>`).join(''));$('round').value=c.round;
+}
+
+const opt=(v,t)=>`<option value="${esc(v)}">${esc(t)}</option>`;
+function pick(el,html){const v=el.value;put(el,html);if(el.value!==v&&[...el.options].some(o=>o.value===v))el.value=v}
+function drawLog({c,rows,by,days,logs}){
+  const gs=rows.map(r=>opt(r.id,r.name)).join('');
+  pick($('fg'),gs&&gs+opt('*','全部組'));pick($('lg'),opt('','全部組')+gs);
+  const wv=$('fw')._c;put($('fw'),Array.from({length:c.weeks},(_,i)=>opt(i+1,'第'+(i+1)+'週')).join(''));if(wv!==c.week){$('fw').value=c.week;$('fw')._c=c.week}
+  let L=logs.filter(x=>by[x.g]&&x.w<=c.weeks);
+  for(const d of days)if(by[d.group]&&d.week<=c.weeks)for(const[k,s]of[['plus',1],['minus',-1]])if(int(d[k]))L.push({sum:k,g:d.group,w:d.week,date:d.date,t:0,n:s*int(d[k])});
+  L.sort((a,b)=>b.w-a.w||(a.date<b.date?1:a.date>b.date?-1:0)||b.t-a.t);
+  const ds=[...new Set(L.map(x=>x.date))].sort().reverse();
+  pick($('ld'),opt('*','全部日期')+ds.map(d=>opt(d,md(d))).join(''));
+  const g=$('lg').value,d=$('ld').value,k=$('lk').value;
+  L=L.filter(x=>(!g||x.g===g)&&(d==='*'||x.date===d)&&(!k||(k==='p')===(x.n>0)));
+  let p=0,m=0;for(const x of L)x.n>0?p+=x.n:m-=x.n;
+  txt($('ls'),L.length?`共 ${L.length} 筆：加 ${p} 分，扣 ${m} 分，合計 ${sg(p-m)} 分`:'');
+  const dis=locked?' disabled':'';
+  put($('log'),L.length?'<table><thead><tr><th class="name">組別</th><th>分數</th><th>原因</th><th>日期</th><th>週次</th><th></th></tr></thead><tbody>'+L.slice(0,shown).map(x=>{
+    const nm=esc(by[x.g].name),c=x.n>0?'plus':'neg',T=new Date(x.t||0),same=x.t&&x.date.slice(5)===String(T.getMonth()+1).padStart(2,'0')+'-'+String(T.getDate()).padStart(2,'0');
+    if(x.sum)return`<tr><td class="name">${nm}</td><td class="${c}"><strong>${sg(x.n)}</strong></td><td>${x.date?'表格調整':'原表'}的${x.sum==='plus'?'加分':'扣分'}合計</td><td>${x.date?md(x.date):'—'}</td><td>第${x.w}週</td><td></td></tr>`;
+    const a=`data-p="${esc(x.path)}" data-i="${esc(x.i)}"`;
+    return`<tr><td class="name">${nm}</td><td><input type="number" class="n ${c}" id="n-${esc(x.i)}" ${a} value="${int(x.n)}" aria-label="${nm} 分數，扣分用負數"${dis}></td><td><input class="y" id="y-${esc(x.i)}" ${a} maxlength="60" value="${esc(x.y||'')}" placeholder="寫原因" aria-label="${nm} 原因"${dis}></td><td>${md(x.date)}${same?' '+String(T.getHours()).padStart(2,'0')+':'+String(T.getMinutes()).padStart(2,'0'):''}</td><td>第${int(x.w)}週</td><td><button id="d-${esc(x.i)}" data-del="1" ${a}${dis}>刪除</button></td></tr>`}).join('')+'</tbody></table>':'<p>沒有符合的加扣分。</p>');
+  $('more').hidden=L.length<=shown}
+
+// ---------- 操作 ----------
+function view(){document.body.dataset.v=location.hash==='#admin'?'admin':'class';document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+document.body.dataset.v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))}
+addEventListener('hashchange',()=>{view();scrollTo(0,0)});view();
+document.body.dataset.m=ls('kf-mode')==='quick'?'quick':'calc';
+$('md').onclick=e=>{const m=e.target.dataset.m;if(m){document.body.dataset.m=m;ls('kf-mode',m);render()}};
+$('allC').onclick=()=>{const L=[];for(const g of groups())for(const n of terms(draft[g.id]))L.push({g:g.id,n});if(record(L)){draft={};keep();render()}};
+addEventListener('keydown',e=>{const a=document.activeElement;if(document.body.dataset.v!=='class'||document.body.dataset.m!=='calc'||!nodes.has(act)||e.ctrlKey||e.metaKey||e.altKey||e.isComposing||$('dlg').open)return;
+  if(a!==document.body&&!(a.tagName==='BUTTON'&&a.closest('.m')))return;
+  const k=/^[0-9+-]$/.test(e.key)?e.key:{Enter:'=','=':'=',Backspace:'B',Escape:document.fullscreenElement?null:'C'}[e.key];if(k){e.preventDefault();if(!e.repeat||k==='B')key(act,k)}});
+function manual(s){const n=int($('fn').value),g=$('fg').value;if(n<1||n>999){$('fn').focus();return}
+  if(record((g==='*'?groups().map(x=>x.id):[g]).map(id=>({g:id,n:s*n})),{date:$('fd').value,week:+$('fw').value,why:$('fy').value.trim()})){$('fn').value=$('fy').value='';$('fn').focus()}}
+$('fm').onsubmit=e=>{e.preventDefault();manual(1)};$('fx').onclick=()=>manual(-1);
+for(const i of['lg','ld','lk'])$(i).onchange=()=>{shown=60;render()};$('more').onclick=()=>{shown+=100;render()};
+function change(path,i,f,label){const d=get(path),old=d?.items.find(x=>x.i===i);if(!old||locked)return;
+  const nu=f(old),at=d.items.indexOf(old);save(path,{...d,items:nu?d.items.map(x=>x.i===i?nu:x):d.items.filter(x=>x.i!==i)});
+  back(label,()=>{const e=get(path),L=e.items.filter(x=>x.i!==i);L.splice(at,0,old);save(path,{...e,items:L})});render()}
+$('log').onchange=e=>{const t=e.target,{p,i}=t.dataset;if(!p)return;
+  if(t.classList.contains('y'))change(p,i,x=>({...x,y:t.value.trim()}),'改原因');
+  else{const n=int(t.value);if(!n||Math.abs(n)>999){t.value=t.defaultValue;return}change(p,i,x=>({...x,n}),'改分數')}};
+$('log').onclick=e=>{const{del,p,i}=e.target.dataset;if(del)change(p,i,()=>null,'刪除')};
+$('nw').onchange=()=>{const n=int($('nw').value),c=cfg();if(n<1||n>8){render();return}
+  const go=()=>setCfg({weeks:n,week:Math.min(c.week,n)}),later=entries(c.round).some(x=>x.w>n)||[...all('days/').values()].some(d=>d.round===c.round&&d.week>n&&(d.plus||d.minus));
+  $('nw').blur();later?(render(),ask(`第 ${n} 週以後已經有分數。改成 ${n} 週後，那些分數不再計算，之後改回來就會恢復。`,go)):go()};
+let yes=null;
+const ask=(q,f)=>{$('dq').textContent=q;yes=f;$('dlg').showModal()};
+$('dn').onclick=()=>$('dlg').close();$('dy').onclick=()=>{$('dlg').close();yes?.()};
+const setCfg=o=>{if(!locked){save('config/main',{...cfg(),...o});render()}};
+$('st').insertAdjacentHTML('beforeend',[1,2,3,5,10].map(s=>`<button data-s="${s}">${s} 分</button>`).join('')+'<input id="own" type="number" min="1" max="99" inputmode="numeric" placeholder="自訂" aria-label="自訂分數">');
+$('wk').onclick=e=>{const w=e.target.dataset.w;if(w)setCfg({week:+w})};
+$('st').onclick=e=>{const s=e.target.dataset.s;if(s){step=+s;$('own').value='';render()}};
+$('own').oninput=()=>{const n=int($('own').value);if(n>=1&&n<=99){step=n;render()}};
+$('allP').onclick=()=>bump(groups().map(g=>g.id),step);$('allM').onclick=()=>bump(groups().map(g=>g.id),-step);
+$('undo').onclick=()=>{const op=undo.pop();if(op){op.run();render()}};
+$('full').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>say('這個瀏覽器不能切換全螢幕，可以按 F11。'))};
+$('add').onclick=()=>{if(locked)return;const g=[...groups(),...groups(true)],used=new Set(g.map(x=>x.name));let n=1;while(used.has('第'+n+'組'))n++;
+  const id='g'+Date.now().toString(36);save('groups/'+id,{name:'第'+n+'組',order:Math.max(0,...g.map(x=>x.order))+1,off:false,bonus:{}});render()};
+$('total').onclick=e=>{const b=e.target.dataset;if(!b.b||locked)return;const g=get('groups/'+b.b),k='r'+cfg().round;save('groups/'+b.b,{...g,bonus:{...g.bonus,[k]:Math.max(0,int(g.bonus?.[k])+ +b.n)}});render()};
+$('daily').onchange=e=>{const s=e.target.dataset;if(!s.g||locked)return;const c=cfg(),n=Math.max(0,int(e.target.value)),lg=entries(c.round).filter(x=>x.w===+s.w&&x.date===s.d&&x.g===s.g).reduce((a,x)=>a+(s.k==="plus"?Math.max(0,x.n):Math.max(0,-x.n)),0),path=`days/r${c.round}_${s.d||'prior'}_w${s.w}_${s.g}`;
+  save(path,{plus:0,minus:0,...get(path),round:c.round,week:+s.w,date:s.d,group:s.g,[s.k]:n-lg});render()};
+$('goal').onchange=()=>{const n=int($('goal').value);if(n>0)setCfg({goal:n});else render()};
+$('gl').onclick=e=>{const{off,on}=e.target.dataset,id=off||on;if(!id||locked)return;const g=get('groups/'+id),f=()=>{save('groups/'+id,{...g,off:!!off});render()};
+  off?ask(`停用「${g.name}」這台加扣分機？它的分數不再算進全班總分和名次，之後可以恢復。`,f):f()};
+$('round').onchange=()=>setCfg({round:+$('round').value});
+$('newR').onclick=$('zero').onclick=()=>ask('把所有組歸零？每組都會從 0 分、第 1 週開始。現在的分數會留在後台的「輪次」裡。',()=>{const{round,rounds,week}=cfg(),n=rounds+1;draft={};keep();
+  back('歸零',()=>setCfg({round,rounds,week}));setCfg({round:n,rounds:n,week:1})});
+
+// ---------- Excel：沿用原表的欄位與公式 ----------
+function workbook(){
+  const X=window.XLSX,{c,rows,by,logs,cell,lines,sum}=calc(),n=rows.length,L=X.utils.encode_col,last=5+n,W=c.weeks,T=CN[W]+'週',wks=Array.from({length:W},(_,i)=>i+1);
+  const D=[['週次','日期',...rows.flatMap(r=>[r.name+' 加',r.name+' 扣'])]];
+  for(const[w,d]of lines)D.push([w,d||'原表合計',...rows.flatMap(r=>{const x=cell[w+'|'+d+'|'+r.id];return[int(x?.plus),int(x?.minus)]})]);
+  const F=(f,v)=>({t:typeof v==='number'?'n':'s',v,f}), pl=rows.map((_,i)=>points(i+1,n)).join(','),B=L(4+W),M=L(5+W),E=L(3+W);
+  const A=[['全班總分',F(`SUM(B6:B${last})`,sum)],['全班目標',c.goal],['達成狀況',F('IF(B1>=B2,"達成！全班每人 +2 點","還差 "&B2-B1&" 分")',sum>=c.goal?'達成！全班每人 +2 點':`還差 ${c.goal-sum} 分`)],[],['組別',T+'總分','名次','小本子點數（每人）',...wks.map(w=>`第${w}週`),'進步獎（次）','扣分合計']];
+  rows.forEach((r,i)=>{const y=6+i,p=L(2+2*i),m=L(3+2*i),S=k=>`SUMIFS('每日記分'!${k}$2:${k}$1000,'每日記分'!$A$2:$A$1000,`;
+    A.push([r.name,F(`SUM(E${y}:${E}${y})+3*${B}${y}`,r.total),F(`COUNTIF($B$6:$B$${last},">"&B${y})+COUNTIFS($B$6:$B$${last},B${y},$${M}$6:$${M}$${last},"<"&${M}${y})+1`,r.rank),F(`CHOOSE(C${y},${pl})`,r.pts),...r.w.map((v,w)=>F(`${S(p)}${w+1})-${S(m)}${w+1})`,v)),r.bonus,F(`SUM('每日記分'!${m}2:${m}1000)`,r.minus)])});
+  if(W>1){A.push([],['每週進步（本週減上週）：最多的組得進步獎 +3，記在上方「進步獎（次）」'],['組別',...wks.slice(1).map(w=>`第${w}週進步`)]);
+    rows.forEach((r,i)=>A.push([r.name,...wks.slice(1).map(w=>F(`${L(2+w+1)}${6+i}-${L(2+w)}${6+i}`,r.w[w-1]-r.w[w-2]))]))}
+  const G=[['週次','日期','時間','組別','加或扣','分數','原因']];
+  for(const x of logs.filter(x=>by[x.g]&&x.w<=W).sort((a,b)=>a.w-b.w||(a.date<b.date?-1:a.date>b.date?1:a.t-b.t)))G.push([x.w,x.date,new Date(x.t).toTimeString().slice(0,5),by[x.g].name,x.n>0?'加':'扣',Math.abs(x.n),x.y||'']);
+  const wb=X.utils.book_new();
+  [[A,T+'總計',[11,20,8,18,...wks.map(()=>8),12,10]],[D,'每日記分',[6,12]],[G,'加扣分明細',[6,12,8,10,8,8,30]]].forEach(([a,nm,w])=>{const s=X.utils.aoa_to_sheet(a);s['!cols']=w.map(wch=>({wch}));X.utils.book_append_sheet(wb,s,nm)});
+  return wb}
+$('xl').onclick=async()=>{const m=$('xlm');
+  if(!window.XLSX||!dl||!groups().length){m.textContent='目前無法下載，請稍後再試。';return}
+  try{await dl.save({filename:`小組加扣分總計表 ${today()}.xlsx`,data:window.XLSX.write(workbook(),{type:'array',bookType:'xlsx'})});m.textContent='已下載。'}
+  catch(e){m.textContent=e?.code==='declined'?'已取消下載。':'下載沒有成功，請再試一次。'}};
+
+// ---------- 啟動 ----------
+function listen(name){
+  db.collection(name).limit(1000).onSnapshot(s=>{
+    for(const p of[...remote.keys()])if(p.startsWith(name+'/'))remote.delete(p);
+    for(const d of s.docs)remote.set(name+'/'+d.id,d.data());
+    if(!s.metadata.fromCache&&!loaded[name]){loaded[name]=1;if(loaded.config&&loaded.groups&&loaded.days&&loaded.log){clearTimeout(slow);locked=false;say(groups().length?'':'還沒有加扣分機。按「新增加扣分機」加入第一組。')}}
+    else if(!locked&&groups().length&&$('msg').textContent.startsWith('還沒有加'))say('');
+    render()},()=>{clearTimeout(slow);locked=true;say('和分數資料的連線中斷了，請重新整理頁面。');render()})}
+let slow=setTimeout(()=>say('還讀不到分數，請確認網路，並用你的 Claude 帳號登入。'),10000);
+render();
+(async()=>{if(!window.claude?.use){clearTimeout(slow);say('請從 Claude 的頁面連結開啟，才能讀取和儲存分數。');return}
+  claude.use('desktop').then(async d=>{if(await d?.install?.state?.()==='available'){const b=$('inst');b.hidden=false;b.onclick=()=>Promise.resolve(d.install.request()).catch(()=>{})}}).catch(()=>{});
+  claude.use('downloads').then(d=>dl=d);
+  db=await claude.use('db');if(!db){clearTimeout(slow);say('請用你的 Claude 帳號登入，才能讀取和儲存分數。');return}
+  ['config','groups','days','log'].forEach(listen)})();
+}
+</script>
+</body>
+</html>
